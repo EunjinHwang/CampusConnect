@@ -4,7 +4,8 @@ import { useAuth } from "../context/AuthContext";
 import { supabase } from "../lib/supabase";
 
 // Sprint 3: the events an organizer hosts, with links to each event's
-// registration list. Admins see every event.
+// registration list. Admins see every event, but only the event's own
+// organizer can open its registrations.
 
 function formatDate(value) {
   const date = new Date(value);
@@ -36,7 +37,7 @@ export default function OrganizerEvents() {
       // lets the owner and admins read them.
       let query = supabase
         .from("events")
-        .select("id, title, starts_at, status, registrations(status, attended)")
+        .select("id, title, starts_at, status, organizer_id, registrations(status, attended)")
         .order("starts_at", { ascending: false });
 
       if (role !== "admin") query = query.eq("organizer_id", user.id);
@@ -94,6 +95,8 @@ export default function OrganizerEvents() {
               (r) => r.status === "confirmed"
             );
             const checkedIn = confirmed.filter((r) => r.attended).length;
+            // Registrations are only visible to the event's own organizer.
+            const isOwner = event.organizer_id === user.id;
             return (
               <li
                 key={event.id}
@@ -109,9 +112,11 @@ export default function OrganizerEvents() {
                       </span>
                     )}
                   </p>
-                  <p className="mt-1 text-sm text-slate-600">
-                    {confirmed.length} registered · {checkedIn} checked in
-                  </p>
+                  {isOwner && (
+                    <p className="mt-1 text-sm text-slate-600">
+                      {confirmed.length} registered · {checkedIn} checked in
+                    </p>
+                  )}
                 </div>
                 <div className="flex shrink-0 gap-2">
                   <Link
@@ -120,12 +125,14 @@ export default function OrganizerEvents() {
                   >
                     Edit
                   </Link>
-                  <Link
-                    to={`/organizer/attendance/${event.id}`}
-                    className="rounded-lg bg-[#0E3B2E] px-4 py-2 text-sm font-semibold text-white hover:bg-[#10201A]"
-                  >
-                    Registrations
-                  </Link>
+                  {isOwner && (
+                    <Link
+                      to={`/organizer/attendance/${event.id}`}
+                      className="rounded-lg bg-[#0E3B2E] px-4 py-2 text-sm font-semibold text-white hover:bg-[#10201A]"
+                    >
+                      Registrations
+                    </Link>
+                  )}
                 </div>
               </li>
             );

@@ -3,6 +3,7 @@ import { Link, useLocation, useParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { supabase } from "../lib/supabase";
 import { fallbackImageFor } from "../lib/eventImages";
+import { getProductsByEvent, categoryLabel } from "../lib/products";
 
 // Added: how far ahead of the event a person can ask to be reminded.
 const REMINDER_OFFSETS = [
@@ -53,7 +54,7 @@ function formatReminderTime(iso) {
 export default function EventDetails() {
   const { id } = useParams();
   const location = useLocation();
-  const { user, role } = useAuth();
+  const { user } = useAuth();
 
   const [event, setEvent] = useState(null);
   const [organizer, setOrganizer] = useState(null);
@@ -311,7 +312,8 @@ export default function EventDetails() {
             </>
           )}
 
-          {(event.organizer_id === user?.id || role === "admin") && (
+          {/* Attendance is only for this event's organizer */}
+          {event.organizer_id === user?.id && (
             <Link
               to={`/organizer/attendance/${event.id}`}
               className="mt-6 inline-block rounded-lg border border-[#0E3B2E] px-4 py-2 text-sm font-semibold text-[#0E3B2E] hover:bg-[#0E3B2E]/5"
@@ -496,7 +498,80 @@ export default function EventDetails() {
           />
         </div>
       </article>
+
+      <EventMerchandise eventId={event.id} />
     </div>
+  );
+}
+
+// Sprint 5: Merchandise linked to this event. Hidden when there is none.
+function EventMerchandise({ eventId }) {
+  const [products, setProducts] = useState([]);
+
+  useEffect(() => {
+    let active = true;
+    getProductsByEvent(eventId)
+      .then((data) => {
+        if (active) setProducts(data);
+      })
+      .catch(() => {
+        // Merchandise is optional on this page; fail quietly.
+        if (active) setProducts([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [eventId]);
+
+  if (products.length === 0) return null;
+
+  return (
+    <section className="mt-8" aria-labelledby="event-merch-heading">
+      <h2
+        id="event-merch-heading"
+        className="text-xl font-bold text-[#10201A]"
+      >
+        Event merchandise
+      </h2>
+      <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {products.map((product) => (
+          <Link
+            key={product.id}
+            to={`/store/${product.id}`}
+            className="flex items-center gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm hover:border-[#0E3B2E]"
+          >
+            {product.image_url ? (
+              <img
+                src={product.image_url}
+                alt=""
+                className="h-14 w-14 shrink-0 rounded-lg object-cover"
+              />
+            ) : (
+              <span
+                aria-hidden="true"
+                className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-2xl"
+              >
+                🛍️
+              </span>
+            )}
+            <div className="min-w-0">
+              <p className="truncate font-semibold text-[#10201A]">
+                {product.name}
+              </p>
+              <p className="text-sm text-slate-600">
+                {categoryLabel(product.category)} · $
+                {Number(product.price).toFixed(2)}
+              </p>
+              {product.stock === 0 && (
+                <p className="text-xs font-semibold text-red-600">
+                  Out of stock
+                </p>
+              )}
+            </div>
+          </Link>
+        ))}
+      </div>
+    </section>
   );
 }
 

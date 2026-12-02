@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "../lib/supabase";
+import { PRODUCT_CATEGORIES, categoryLabel } from "../lib/products";
 
 // CampusConnect - Sprint 5
 // Merchandise Management
@@ -9,6 +10,8 @@ import { supabase } from "../lib/supabase";
 const emptyForm = {
   name: "",
   description: "",
+  category: "",
+  event_id: "", // empty = campus merchandise
   price: "",
   stock: "",
   image_url: "",
@@ -24,6 +27,7 @@ export default function AdminProducts() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [search, setSearch] = useState("");
+  const [events, setEvents] = useState([]);
 
   // Load all products, including inactive merchandise.
   async function loadProducts() {
@@ -34,7 +38,7 @@ export default function AdminProducts() {
       const { data, error } = await supabase
         .from("products")
         .select(
-          "id, name, description, price, stock, image_url, is_active"
+          "id, name, description, category, event_id, price, stock, image_url, is_active, event:events(id, title)"
         )
         .order("name", { ascending: true });
 
@@ -48,8 +52,21 @@ export default function AdminProducts() {
     }
   }
 
+  // Load events that merchandise can be linked to.
+  // Cancelled events are left out; an existing link to one is still shown.
+  async function loadEvents() {
+    const { data, error } = await supabase
+      .from("events")
+      .select("id, title, starts_at, status")
+      .neq("status", "cancelled")
+      .order("starts_at", { ascending: false });
+
+    if (!error) setEvents(data ?? []);
+  }
+
   useEffect(() => {
     loadProducts();
+    loadEvents();
   }, []);
 
   // Handle changes to product form fields.
@@ -73,6 +90,10 @@ export default function AdminProducts() {
 
     if (!form.description.trim()) {
       return "Product description is required.";
+    }
+
+    if (!PRODUCT_CATEGORIES.some((c) => c.value === form.category)) {
+      return "Please choose a product category.";
     }
 
     if (
@@ -127,6 +148,8 @@ export default function AdminProducts() {
     const productData = {
       name: form.name.trim(),
       description: form.description.trim(),
+      category: form.category,
+      event_id: form.event_id || null,
       price: Number(form.price),
       stock: Number(form.stock),
       image_url: form.image_url.trim() || null,
@@ -175,6 +198,8 @@ export default function AdminProducts() {
     setForm({
       name: product.name,
       description: product.description || "",
+      category: product.category || "",
+      event_id: product.event_id || "",
       price: product.price,
       stock: product.stock,
       image_url: product.image_url || "",
@@ -396,6 +421,67 @@ export default function AdminProducts() {
               />
             </div>
 
+            {/* Category and optional event link */}
+            <div className="grid gap-5 sm:grid-cols-2">
+              <div>
+                <label
+                  htmlFor="category"
+                  className="text-sm font-semibold"
+                >
+                  Category *
+                </label>
+
+                <select
+                  id="category"
+                  name="category"
+                  value={form.category}
+                  onChange={handleChange}
+                  className={inputClass}
+                >
+                  <option value="">Choose a category</option>
+                  {PRODUCT_CATEGORIES.map((category) => (
+                    <option key={category.value} value={category.value}>
+                      {category.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="event_id"
+                  className="text-sm font-semibold"
+                >
+                  Linked Event (optional)
+                </label>
+
+                <select
+                  id="event_id"
+                  name="event_id"
+                  value={form.event_id}
+                  onChange={handleChange}
+                  className={inputClass}
+                >
+                  <option value="">None — campus merchandise</option>
+                  {events.map((event) => (
+                    <option key={event.id} value={event.id}>
+                      {event.title}
+                      {event.status === "draft" ? " (draft)" : ""}
+                    </option>
+                  ))}
+                  {/* Keep a link to an event that is no longer listed (e.g. cancelled) */}
+                  {form.event_id &&
+                    !events.some((event) => event.id === form.event_id) && (
+                      <option value={form.event_id}>
+                        {products.find((p) => p.event_id === form.event_id)
+                          ?.event?.title || "Current event"}{" "}
+                        (not listed)
+                      </option>
+                    )}
+                </select>
+              </div>
+            </div>
+
             <div className="grid gap-5 sm:grid-cols-2">
               <div>
                 <label
@@ -541,6 +627,7 @@ export default function AdminProducts() {
               <thead className="bg-slate-50 text-slate-600">
                 <tr>
                   <th className="p-4">Product</th>
+                  <th className="p-4">Category</th>
                   <th className="p-4">Price</th>
                   <th className="p-4">Stock</th>
                   <th className="p-4">Status</th>
@@ -569,10 +656,21 @@ export default function AdminProducts() {
                           </div>
                         )}
 
-                        <span className="font-semibold text-[#0E3B2E]">
-                          {product.name}
-                        </span>
+                        <div>
+                          <span className="font-semibold text-[#0E3B2E]">
+                            {product.name}
+                          </span>
+                          {product.event && (
+                            <p className="text-xs text-amber-700">
+                              🎟️ {product.event.title}
+                            </p>
+                          )}
+                        </div>
                       </div>
+                    </td>
+
+                    <td className="p-4">
+                      {categoryLabel(product.category)}
                     </td>
 
                     <td className="p-4">
