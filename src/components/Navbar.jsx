@@ -82,6 +82,13 @@ export default function Navbar() {
           </NavLink>
         )}
 
+        {/* Sprint 5: Personal merchandise order history */}
+        {user && (
+          <NavLink to="/my-orders" className={linkClass}>
+            My Orders
+          </NavLink>
+        )}
+
         {(role === "organizer" || role === "admin") && (
           <NavLink to="/organizer" end className={linkClass}>
             Event Management
@@ -95,9 +102,10 @@ export default function Navbar() {
           </NavLink>
         )}
 
+        {/* Sprint 5: Central dashboard for administrators */}
         {role === "admin" && (
           <NavLink to="/admin" className={linkClass}>
-            Store Management
+            Admin Dashboard
           </NavLink>
         )}
 
