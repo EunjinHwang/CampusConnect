@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useCart } from "../store/cart";
-import { getProductById } from "../lib/products";
+import { getProductById, categoryLabel } from "../lib/products";
 
 // CampusConnect - Sprint 3
 // Subtask: Create merchandise product detail views
@@ -174,6 +174,21 @@ export default function ProductDetails() {
 
         {/* Step 7: Product information */}
         <div className="p-8">
+          {/* Category and linked event */}
+          <div className="mb-3 flex flex-wrap gap-2 text-xs font-semibold">
+            <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-emerald-800">
+              {categoryLabel(product.category)}
+            </span>
+            {product.event && (
+              <Link
+                to={`/events/${product.event.id}`}
+                className="rounded-full bg-amber-100 px-2.5 py-1 text-amber-800 hover:bg-amber-200"
+              >
+                🎟️ Event merchandise: {product.event.title}
+              </Link>
+            )}
+          </div>
+
           <h1 className="text-3xl font-bold text-emerald-950">
             {product.name}
           </h1>

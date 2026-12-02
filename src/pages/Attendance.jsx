@@ -36,21 +36,10 @@ export default function Attendance() {
 
       if (eventError) throw eventError;
 
-      // Client-side check; Supabase must also enforce access.
-      // Only the person who created the event can see its registrations.
+      // Only the person who created the event can see its registrations,
+      // admins included. Check-ins are also enforced in the database
+      // (set_registration_attendance).
       if (eventData.organizer_id !== authData.user.id) {
-        // const { data: profile, error: profileError } =
-        //   await supabase
-        //     .from("profiles")
-        //     .select("role")
-        //     .eq("id", authData.user.id)
-        //     .single();
-
-        // if (profileError) throw profileError;
-
-        // if (profile.role !== "admin") {
-        //   throw new Error("You cannot manage this event.");
-        // }
         throw new Error("Only this event's organizer can see its registrations.");
       }
 
@@ -124,8 +113,8 @@ export default function Attendance() {
 
   return (
     <div className="space-y-6 pb-10">
-      <Link to="/events" className="text-[#0E3B2E] underline">
-        ← Back to Events
+      <Link to="/organizer/events" className="text-[#0E3B2E] underline">
+        ← Back to Hosted Events
       </Link>
 
       <div className="rounded-3xl bg-[#0E3B2E] p-8 text-white">
