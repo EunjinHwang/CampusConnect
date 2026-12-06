@@ -1,6 +1,7 @@
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useCart } from "../store/cart";
+import ReminderNotifications from "./ReminderNotifications";
 
 // Theme matches Footer: bg #102A2A, emerald-300 accent, slate-300 text.
 const linkClass = ({ isActive }) =>
@@ -27,26 +28,6 @@ function CartIcon() {
       <circle cx="9" cy="21" r="1" />
       <circle cx="20" cy="21" r="1" />
       <path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6" />
-    </svg>
-  );
-}
-
-function BellIcon() {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      width="22"
-      height="22"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
-      <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
     </svg>
   );
 }
@@ -110,16 +91,9 @@ export default function Navbar() {
         )}
 
         <div className="ml-auto flex shrink-0 items-center gap-2">
-          {/* Reminders bell (logged-in users only) */}
+          {/* Display personal event reminders. */}
           {user && (
-            <button
-              type="button"
-              aria-label="Reminders"
-              title="Reminders"
-              className="flex items-center justify-center rounded-full p-2 text-slate-300 transition-colors hover:bg-white/10 hover:text-emerald-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
-            >
-              <BellIcon />
-            </button>
+            <ReminderNotifications key={user.id} user={user} />
           )}
 
           <NavLink
