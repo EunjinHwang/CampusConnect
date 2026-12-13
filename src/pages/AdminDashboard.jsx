@@ -48,7 +48,7 @@ export default function AdminDashboard() {
       image: "antonio.png",
     },
     {
-      name: "Tushar",
+      name: "Thushar",
       image: "tushar.png",
     },
     {
@@ -60,7 +60,7 @@ export default function AdminDashboard() {
       image: "mario.png",
     },
     {
-      name: "Erivera",
+      name: "Esteban",
       image: "erivera.png",
     },
     {
