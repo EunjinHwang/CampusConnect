@@ -153,8 +153,6 @@ Manual functionality testing includes:
 - Dependency security warnings require further review.
 - Production bundle optimization remains a future improvement.
 
-The event reminder database migration has been deployed to the shared Supabase environment. The associated notification interface is included in PR #11 and requires merging into the main branch.
-
 ## Future Improvements
 
 - Real payment gateway integration.
